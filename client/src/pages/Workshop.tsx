@@ -11,7 +11,8 @@ import {
   CircleDashed,
   ArrowRight,
   TrendingUp,
-  Trophy
+  Trophy,
+  Flame
 } from "lucide-react";
 import { useState } from "react";
 import { Blueprint } from "@shared/schema";
