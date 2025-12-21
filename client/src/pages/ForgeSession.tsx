@@ -93,44 +93,44 @@ function HeatingStage({ onComplete, onMistake }: { onComplete: (score: number) =
 function HammeringStage({ onComplete, onProgress }: { onComplete: () => void, onProgress: (gain: number) => void }) {
   const [hits, setHits] = useState(0);
   const requiredHits = 5;
-  const containerRef = useRef<HTMLDivElement>(null);
-  
-  // Simple animation state
   const [targetPos, setTargetPos] = useState(50); // 0-100%
-  const [direction, setDirection] = useState(1); // 1 or -1
+  const directionRef = useRef(1); // 1 or -1
   const speed = 1.5; // Speed multiplier
 
   useEffect(() => {
-    const timer = requestAnimationFrame(function loop() {
+    let animationId: number;
+    
+    const animate = () => {
       setTargetPos(prev => {
-        let next = prev + (direction * speed);
-        if (next >= 95) { setDirection(-1); next = 95; }
-        if (next <= 5) { setDirection(1); next = 5; }
+        let next = prev + (directionRef.current * speed);
+        if (next >= 95) { directionRef.current = -1; next = 95; }
+        if (next <= 5) { directionRef.current = 1; next = 5; }
         return next;
       });
-      requestAnimationFrame(loop);
-    });
-    return () => cancelAnimationFrame(timer);
-  }, [direction]);
+      animationId = requestAnimationFrame(animate);
+    };
+    
+    animationId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationId);
+  }, []);
 
   const strike = () => {
     // Perfect hit zone is 45-55
     const diff = Math.abs(targetPos - 50);
     let quality = 0;
     
-    if (diff < 5) quality = 15; // Perfect
-    else if (diff < 15) quality = 5; // Good
-    else quality = -5; // Bad
+    if (diff < 5) quality = 15; // Perfect hit
+    else if (diff < 15) quality = 10; // Good hit
+    else if (diff < 25) quality = 5; // Acceptable
+    else quality = 2; // Poor but counts
 
     onProgress(quality);
     
-    if (quality > 0) {
-      setHits(h => {
-        const next = h + 1;
-        if (next >= requiredHits) onComplete();
-        return next;
-      });
-    }
+    setHits(h => {
+      const next = h + 1;
+      if (next >= requiredHits) onComplete();
+      return next;
+    });
   };
 
   return (
