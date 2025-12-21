@@ -177,6 +177,7 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
   const [temp, setTemp] = useState(100);
   const [isDipping, setIsDipping] = useState(false);
   const [totalCoolingTime, setTotalCoolingTime] = useState(0);
+  const completedRef = useRef(false);
   const targetMin = 20;
   const targetMax = 40;
   const maxAllowedCoolingTime = 15; // seconds of aggressive cooling allowed
@@ -200,7 +201,8 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
 
   // Finish condition - check if in target zone AND not cooled too fast
   useEffect(() => {
-    if (temp >= targetMin && temp <= targetMax) {
+    if (!completedRef.current && temp >= targetMin && temp <= targetMax) {
+      completedRef.current = true;
       // Penalize if cooled too fast
       const penalty = totalCoolingTime > maxAllowedCoolingTime ? -30 : 0;
       const score = 100 + penalty;
@@ -289,16 +291,17 @@ export default function ForgeSession() {
   if (!weapon) return <div className="p-10 text-center">Loading forge session...</div>;
 
   const handleStageComplete = (stageName: string, qualityBonus: number) => {
+    // Only send the bonus, don't override the actual quality from mini-game performance
     updateProgress({
       id: weaponId,
       stage: stageName as any,
       qualityGain: qualityBonus
     }, {
-      onSuccess: () => {
+      onSuccess: (updatedWeapon) => {
         // Move to next stage
         if (stageName === 'heating') setCurrentStage('hammering');
-        if (stageName === 'hammering') setCurrentStage('quenching');
-        if (stageName === 'quenching') setCurrentStage('finished');
+        else if (stageName === 'hammering') setCurrentStage('quenching');
+        else if (stageName === 'quenching') setCurrentStage('finished');
       }
     });
   };
@@ -378,7 +381,7 @@ export default function ForgeSession() {
               className="w-full"
             >
               <HeatingStage 
-                onComplete={(score) => handleStageComplete('heating', score > 50 ? 10 : -5)} 
+                onComplete={(score) => handleStageComplete('heating', score >= 80 ? 15 : score >= 50 ? 5 : -5)} 
                 onMistake={() => {}} 
               />
             </motion.div>
@@ -392,7 +395,7 @@ export default function ForgeSession() {
             >
               <HammeringStage 
                 onProgress={handleProgress}
-                onComplete={() => handleStageComplete('hammering', 10)} 
+                onComplete={() => handleStageComplete('hammering', 0)} 
               />
             </motion.div>
           )}
@@ -404,7 +407,7 @@ export default function ForgeSession() {
               className="w-full"
             >
               <QuenchingStage 
-                onComplete={(score) => handleStageComplete('quenching', score > 80 ? 15 : 0)} 
+                onComplete={(score) => handleStageComplete('quenching', score > 80 ? 20 : score > 50 ? 10 : 0)} 
               />
             </motion.div>
           )}

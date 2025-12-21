@@ -35,6 +35,12 @@ export const weapons = pgTable("weapons", {
   value: integer("value").notNull().default(0),
 });
 
+// Player Account (coins/currency)
+export const player = pgTable("player", {
+  id: serial("id").primaryKey(),
+  coins: integer("coins").notNull().default(500),
+});
+
 // === SCHEMAS ===
 
 export const insertMaterialSchema = createInsertSchema(materials).omit({ id: true });
