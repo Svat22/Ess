@@ -3,7 +3,7 @@ import { useRoute, useLocation } from "wouter";
 import { useWorkshopState, useUpdateWeaponProgress } from "@/hooks/use-workshop";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Flame, Hammer, Droplets, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import { Flame, Hammer, Droplets, ArrowLeft, CheckCircle2, AlertCircle, Trophy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -172,40 +172,65 @@ function HammeringStage({ onComplete, onProgress }: { onComplete: () => void, on
 }
 
 // Stage 3: Quenching (Balance)
-// Goal: Hold button to cool down, release to heat up (actually simpler: click to dip)
+// Goal: Keep temperature in optimal zone while avoiding cooling too fast
 function QuenchingStage({ onComplete }: { onComplete: (score: number) => void }) {
   const [temp, setTemp] = useState(100);
   const [isDipping, setIsDipping] = useState(false);
+  const [totalCoolingTime, setTotalCoolingTime] = useState(0);
+  const targetMin = 20;
+  const targetMax = 40;
+  const maxAllowedCoolingTime = 15; // seconds of aggressive cooling allowed
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTemp(t => {
-        const change = isDipping ? -2 : 1.5;
+        const change = isDipping ? -3 : 1;
         const next = Math.max(0, Math.min(100, t + change));
         return next;
       });
+      
+      // Track cooling time
+      if (isDipping) {
+        setTotalCoolingTime(c => c + 0.05);
+      }
     }, 50);
 
     return () => clearInterval(timer);
   }, [isDipping]);
 
-  // Finish condition
+  // Finish condition - check if in target zone AND not cooled too fast
   useEffect(() => {
-    if (temp < 10) {
-      // Too cold!
-      onComplete(80); // Decent
+    if (temp >= targetMin && temp <= targetMax) {
+      // Penalize if cooled too fast
+      const penalty = totalCoolingTime > maxAllowedCoolingTime ? -30 : 0;
+      const score = 100 + penalty;
+      onComplete(Math.max(10, score));
     }
-  }, [temp]);
+  }, [temp, totalCoolingTime]);
 
   return (
     <div className="flex flex-col items-center gap-8 max-w-md w-full mx-auto">
       <div className="text-center space-y-2">
         <h2 className="text-2xl font-display font-bold text-blue-400">Phase 3: Quenching</h2>
-        <p className="text-muted-foreground">Hold <span className="text-blue-300 font-bold">DIP</span> to cool the blade. Release to let it temper. Don't let it crack!</p>
+        <p className="text-muted-foreground">
+          Keep the blade in the <span className="text-green-400 font-bold">GREEN ZONE</span>. 
+          But don't cool too fast or it will crack!
+        </p>
       </div>
 
       <div className="relative w-full h-64 bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden">
-         {/* Steam particles would go here */}
+         {/* Target Zone */}
+         <div 
+           className="absolute left-0 right-0 bg-green-500/20 border-y border-green-500/50 z-10"
+           style={{ 
+             bottom: `${targetMin}%`, 
+             height: `${targetMax - targetMin}%` 
+           }}
+         >
+           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono text-green-300 font-bold">TARGET</span>
+         </div>
+
+         {/* Steam particles when dipping */}
          <div className={`absolute inset-0 bg-blue-500/10 transition-opacity duration-500 ${isDipping ? 'opacity-100' : 'opacity-0'}`} />
          
          <div className="absolute inset-0 flex items-center justify-center">
@@ -224,6 +249,12 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
          </div>
       </div>
 
+      {totalCoolingTime > maxAllowedCoolingTime && (
+        <div className="text-sm font-bold text-destructive animate-pulse">
+          ⚠️ Cooling too fast! Blade will crack!
+        </div>
+      )}
+
       <Button 
         className={cn(
           "w-full h-20 text-xl font-bold transition-colors",
@@ -233,16 +264,9 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
         onMouseUp={() => setIsDipping(false)}
         onTouchStart={() => setIsDipping(true)}
         onTouchEnd={() => setIsDipping(false)}
-        onClick={() => { if(temp < 40) onComplete(100); }} // Manual finish if low enough
       >
         <Droplets className="mr-3 w-6 h-6" /> {isDipping ? "DIPPING..." : "HOLD TO DIP"}
       </Button>
-      
-      {temp < 40 && (
-         <Button variant="ghost" onClick={() => onComplete(100)} className="animate-pulse text-green-500">
-           Blade is cool enough! Click to Finish
-         </Button>
-      )}
     </div>
   );
 }
