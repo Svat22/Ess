@@ -137,13 +137,56 @@ export default function Workshop() {
       <div className="container mx-auto px-4 -mt-12 relative z-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
-          {/* Left Column: Inventory & History */}
+          {/* Left Column: Inventory & Materials */}
           <div className="lg:col-span-4 space-y-6">
             <ForgeCard 
               title="Inventory" 
               icon={<BoxIcon className="w-5 h-5" />} 
-              description="Available raw materials"
-              className="h-full"
+              description="Your crafted weapons"
+              className="h-fit"
+            >
+              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                {state.recentWeapons.length === 0 ? (
+                  <div className="text-center py-6 border-2 border-dashed border-border/50 rounded-xl">
+                    <Anvil className="w-10 h-10 text-muted-foreground/20 mx-auto mb-2" />
+                    <p className="text-xs text-muted-foreground">Inventory is empty</p>
+                  </div>
+                ) : (
+                  state.recentWeapons.map((weapon) => (
+                    <div key={weapon.id} className="flex items-center justify-between p-2.5 rounded-lg bg-secondary/20 border border-border/50 hover:border-primary/30 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className={`p-1.5 rounded-md ${
+                          weapon.quality > 90 ? 'bg-amber-500/10 text-amber-500' : 
+                          weapon.quality > 70 ? 'bg-blue-500/10 text-blue-500' : 'bg-slate-500/10 text-slate-500'
+                        }`}>
+                          <Sword className="w-3.5 h-3.5" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-xs text-foreground leading-tight">{weapon.name}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <p className="text-[10px] text-muted-foreground font-mono">{weapon.quality}% Qual.</p>
+                            <span className="text-[9px] px-1 rounded bg-primary/10 text-primary uppercase font-bold tracking-tighter">
+                              {weapon.type}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[9px] font-mono text-muted-foreground">
+                          {new Date(weapon.createdAt || Date.now()).toLocaleDateString()}
+                        </p>
+                        <p className="text-[10px] font-bold text-amber-500">{weapon.value} Coins</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </ForgeCard>
+
+            <ForgeCard 
+              title="Materials" 
+              icon={<BoxIcon className="w-5 h-5" />} 
+              description="Current forge stock"
             >
               <div className="space-y-3">
                 {state.materials.length === 0 ? (
@@ -151,41 +194,6 @@ export default function Workshop() {
                 ) : (
                   state.materials.map((mat) => (
                     <MaterialBadge key={mat.id} material={mat} className="w-full" />
-                  ))
-                )}
-              </div>
-            </ForgeCard>
-
-            <ForgeCard 
-              title="Recent Works" 
-              icon={<Trophy className="w-5 h-5" />}
-              description="Your completed masterpieces"
-            >
-              <div className="space-y-4">
-                {state.recentWeapons.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground text-sm">
-                    <Anvil className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    No weapons forged yet.
-                  </div>
-                ) : (
-                  state.recentWeapons.map(weapon => (
-                    <div key={weapon.id} className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/50">
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-md ${
-                          weapon.quality > 90 ? 'bg-amber-500/10 text-amber-500' : 
-                          weapon.quality > 70 ? 'bg-blue-500/10 text-blue-500' : 'bg-slate-500/10 text-slate-500'
-                        }`}>
-                          <Sword className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm text-foreground">{weapon.name}</p>
-                          <p className="text-xs text-muted-foreground font-mono">{weapon.quality}% Quality</p>
-                        </div>
-                      </div>
-                      <span className="text-xs font-mono text-muted-foreground">
-                        {new Date(weapon.createdAt || Date.now()).toLocaleDateString()}
-                      </span>
-                    </div>
                   ))
                 )}
               </div>

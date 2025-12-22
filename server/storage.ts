@@ -97,7 +97,7 @@ export class DatabaseStorage implements IStorage {
       .from(weapons)
       .where(eq(weapons.status, 'finished'))
       .orderBy(desc(weapons.createdAt))
-      .limit(10);
+      .limit(50); // Increased limit for inventory
   }
   
   async getActiveWeapon(): Promise<Weapon | undefined> {

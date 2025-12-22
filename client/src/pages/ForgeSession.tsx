@@ -200,75 +200,107 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
   }, [isDipping]);
 
   // Finish condition - check if in target zone AND not cooled too fast
-  useEffect(() => {
-    if (!completedRef.current && temp >= targetMin && temp <= targetMax) {
+  const canFinish = temp >= targetMin && temp <= targetMax && !isDipping;
+
+  const handleFinish = () => {
+    if (!completedRef.current && canFinish) {
       completedRef.current = true;
       // Penalize if cooled too fast
       const penalty = totalCoolingTime > maxAllowedCoolingTime ? -30 : 0;
       const score = 100 + penalty;
       onComplete(Math.max(10, score));
     }
-  }, [temp, totalCoolingTime]);
+  };
 
   return (
     <div className="flex flex-col items-center gap-8 max-w-md w-full mx-auto">
       <div className="text-center space-y-2">
         <h2 className="text-2xl font-display font-bold text-blue-400">Phase 3: Quenching</h2>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Keep the blade in the <span className="text-green-400 font-bold">GREEN ZONE</span>. 
-          But don't cool too fast or it will crack!
+          The temperature must be stable to finish!
         </p>
       </div>
 
-      <div className="relative w-full h-64 bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden">
+      <div className="relative w-full h-64 bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden shadow-inner">
          {/* Target Zone */}
          <div 
-           className="absolute left-0 right-0 bg-green-500/20 border-y border-green-500/50 z-10"
+           className="absolute left-0 right-0 bg-green-500/20 border-y border-green-500/40 z-10 transition-colors"
            style={{ 
              bottom: `${targetMin}%`, 
              height: `${targetMax - targetMin}%` 
            }}
          >
-           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono text-green-300 font-bold">TARGET</span>
+           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-green-400/50 font-bold tracking-tighter">OPTIMAL ZONE</span>
          </div>
 
          {/* Steam particles when dipping */}
-         <div className={`absolute inset-0 bg-blue-500/10 transition-opacity duration-500 ${isDipping ? 'opacity-100' : 'opacity-0'}`} />
+         <AnimatePresence>
+           {isDipping && (
+             <motion.div 
+               initial={{ opacity: 0 }}
+               animate={{ opacity: 1 }}
+               exit={{ opacity: 0 }}
+               className="absolute inset-0 bg-blue-500/10 pointer-events-none"
+             />
+           )}
+         </AnimatePresence>
          
          <div className="absolute inset-0 flex items-center justify-center">
             <motion.div 
-              className="w-8 bg-orange-500 shadow-[0_0_30px_rgba(249,115,22,0.6)]"
-              style={{ height: '60%' }}
+              className="w-10 rounded-sm"
+              style={{ height: '70%' }}
               animate={{ 
                 backgroundColor: `hsl(${200 - temp * 1.5}, 70%, 50%)`, // Orange to Blue
-                boxShadow: `0 0 ${temp / 3}px ${temp > 50 ? 'orange' : 'cyan'}`
+                boxShadow: `0 0 ${temp / 2}px ${temp > 50 ? 'rgba(249,115,22,0.4)' : 'rgba(59,130,246,0.4)'}`
               }}
             />
          </div>
          
-         <div className="absolute bottom-4 left-0 right-0 text-center font-mono text-xl font-bold">
-           {Math.round(temp)}°C
+         <div className="absolute top-4 left-0 right-0 text-center">
+           <span className="font-mono text-2xl font-black text-foreground drop-shadow-md">
+             {Math.round(temp)}°C
+           </span>
          </div>
       </div>
 
-      {totalCoolingTime > maxAllowedCoolingTime && (
-        <div className="text-sm font-bold text-destructive animate-pulse">
-          ⚠️ Cooling too fast! Blade will crack!
-        </div>
-      )}
-
-      <Button 
-        className={cn(
-          "w-full h-20 text-xl font-bold transition-colors",
-          isDipping ? "bg-blue-700 hover:bg-blue-800" : "bg-blue-500 hover:bg-blue-600"
+      <div className="w-full space-y-4">
+        {totalCoolingTime > maxAllowedCoolingTime && (
+          <div className="text-xs font-bold text-destructive text-center animate-pulse flex items-center justify-center gap-2">
+            <AlertCircle className="w-4 h-4" /> Cooling too fast! Quality dropping!
+          </div>
         )}
-        onMouseDown={() => setIsDipping(true)}
-        onMouseUp={() => setIsDipping(false)}
-        onTouchStart={() => setIsDipping(true)}
-        onTouchEnd={() => setIsDipping(false)}
-      >
-        <Droplets className="mr-3 w-6 h-6" /> {isDipping ? "DIPPING..." : "HOLD TO DIP"}
-      </Button>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Button 
+            size="lg"
+            className={cn(
+              "h-16 text-lg font-bold transition-all active:scale-95",
+              isDipping ? "bg-blue-700" : "bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-500/20"
+            )}
+            onMouseDown={() => setIsDipping(true)}
+            onMouseUp={() => setIsDipping(false)}
+            onMouseLeave={() => setIsDipping(false)}
+            onTouchStart={() => setIsDipping(true)}
+            onTouchEnd={() => setIsDipping(false)}
+          >
+            <Droplets className="mr-2 w-5 h-5" /> {isDipping ? "DIPPING..." : "DIP"}
+          </Button>
+
+          <Button 
+            size="lg"
+            variant="forge"
+            disabled={!canFinish}
+            onClick={handleFinish}
+            className={cn(
+              "h-16 text-lg font-bold transition-all",
+              canFinish ? "animate-pulse shadow-lg shadow-primary/30" : "opacity-50 grayscale"
+            )}
+          >
+            <CheckCircle2 className="mr-2 w-5 h-5" /> FINISH
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
