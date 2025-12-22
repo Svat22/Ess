@@ -208,7 +208,9 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
       // Penalize if cooled too fast
       const penalty = totalCoolingTime > maxAllowedCoolingTime ? -30 : 0;
       const score = 100 + penalty;
-      onComplete(Math.max(10, score));
+      // Quenching bonus: +20 for perfect, +10 for good, 0 for bad
+      const bonus = score >= 90 ? 20 : score >= 70 ? 10 : 0;
+      onComplete(bonus);
     }
   };
 
@@ -315,25 +317,33 @@ export default function ForgeSession() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const [currentStage, setCurrentStage] = useState<'heating' | 'hammering' | 'quenching' | 'finished'>('heating');
+  const [currentStage, setCurrentStage] = useState<'heating' | 'hammering' | 'quenching' | 'finished'>(
+    (weapon?.status as any) || 'heating'
+  );
 
-  // Find the active weapon from state
-  const weapon = state?.activeWeapon || (state?.recentWeapons.find(w => w.id === weaponId));
+  // Sync stage with weapon status on load or update
+  useEffect(() => {
+    if (weapon && weapon.status !== 'finished' && weapon.status !== currentStage) {
+      setCurrentStage(weapon.status as any);
+    }
+  }, [weapon?.id, weapon?.status]);
 
   if (!weapon) return <div className="p-10 text-center">Loading forge session...</div>;
 
   const handleStageComplete = (stageName: string, qualityBonus: number) => {
-    // Only send the bonus, don't override the actual quality from mini-game performance
+    // Determine next stage for transition
+    let nextStage: 'heating' | 'hammering' | 'quenching' | 'finished' = 'heating';
+    if (stageName === 'heating') nextStage = 'hammering';
+    else if (stageName === 'hammering') nextStage = 'quenching';
+    else if (stageName === 'quenching') nextStage = 'finished';
+
     updateProgress({
       id: weaponId,
-      stage: stageName as any,
+      stage: nextStage,
       qualityGain: qualityBonus
     }, {
-      onSuccess: (updatedWeapon) => {
-        // Move to next stage
-        if (stageName === 'heating') setCurrentStage('hammering');
-        else if (stageName === 'hammering') setCurrentStage('quenching');
-        else if (stageName === 'quenching') setCurrentStage('finished');
+      onSuccess: () => {
+        setCurrentStage(nextStage);
       }
     });
   };

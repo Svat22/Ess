@@ -3,7 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { materials, blueprints } from "@shared/schema";
+import { materials, blueprints, player } from "@shared/schema";
 import { db } from "./db";
 
 export async function registerRoutes(
@@ -17,12 +17,14 @@ export async function registerRoutes(
     const blueprints = await storage.getBlueprints();
     const activeWeapon = await storage.getActiveWeapon();
     const recentWeapons = await storage.getRecentWeapons();
+    const [p] = await db.select().from(player).limit(1);
     
     res.json({
       materials,
       blueprints,
       activeWeapon: activeWeapon || null,
-      recentWeapons
+      recentWeapons,
+      player: p || { coins: 0 }
     });
   });
 
@@ -117,13 +119,19 @@ async function seedDatabase() {
     const steel = newMats.find(m => m.name === "Steel Ingot")!;
     const oak = newMats.find(m => m.name === "Oak Wood")!;
 
-    // Insert Blueprints
+    // Seed Blueprints
     await db.insert(blueprints).values([
       { name: "Iron Sword", type: "sword", baseDifficulty: 10, requiredMaterialId: iron.id, requiredMaterialCount: 3 },
       { name: "Steel Axe", type: "axe", baseDifficulty: 25, requiredMaterialId: steel.id, requiredMaterialCount: 3 },
       { name: "Iron Dagger", type: "dagger", baseDifficulty: 5, requiredMaterialId: iron.id, requiredMaterialCount: 1 },
       { name: "Oak Shield", type: "shield", baseDifficulty: 15, requiredMaterialId: oak.id, requiredMaterialCount: 5 },
     ]);
+
+    // Seed Player
+    const players = await db.select().from(player);
+    if (players.length === 0) {
+      await db.insert(player).values({ coins: 500 });
+    }
     
     console.log("Seeding complete!");
   }
