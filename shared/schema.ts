@@ -71,4 +71,5 @@ export interface WorkshopStateResponse {
   blueprints: Blueprint[];
   activeWeapon: Weapon | null;
   recentWeapons: Weapon[];
+  player: { coins: number };
 }

@@ -126,13 +126,11 @@ async function seedDatabase() {
       { name: "Iron Dagger", type: "dagger", baseDifficulty: 5, requiredMaterialId: iron.id, requiredMaterialCount: 1 },
       { name: "Oak Shield", type: "shield", baseDifficulty: 15, requiredMaterialId: oak.id, requiredMaterialCount: 5 },
     ]);
+  }
 
-    // Seed Player
-    const players = await db.select().from(player);
-    if (players.length === 0) {
-      await db.insert(player).values({ coins: 500 });
-    }
-    
-    console.log("Seeding complete!");
+  // Seed Player independently
+  const players = await db.select().from(player);
+  if (players.length === 0) {
+    await db.insert(player).values({ coins: 500 });
   }
 }

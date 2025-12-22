@@ -317,6 +317,9 @@ export default function ForgeSession() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  // Find the active weapon from state
+  const weapon = state?.activeWeapon || (state?.recentWeapons.find(w => w.id === weaponId));
+
   const [currentStage, setCurrentStage] = useState<'heating' | 'hammering' | 'quenching' | 'finished'>(
     (weapon?.status as any) || 'heating'
   );
