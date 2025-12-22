@@ -3,6 +3,7 @@ import {
   materials,
   blueprints,
   weapons,
+  player,
   type Material,
   type Blueprint,
   type Weapon,
@@ -26,6 +27,8 @@ export interface IStorage {
   getRecentWeapons(): Promise<Weapon[]>;
   deleteWeapon(id: number): Promise<void>;
   getActiveWeapon(): Promise<Weapon | undefined>;
+  sellWeapon(id: number): Promise<void>;
+  buyMaterial(id: number, quantity: number, cost: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -115,6 +118,33 @@ export class DatabaseStorage implements IStorage {
 
   async deleteWeapon(id: number): Promise<void> {
     await db.delete(weapons).where(eq(weapons.id, id));
+  }
+
+  async sellWeapon(id: number): Promise<void> {
+    const [weapon] = await db.select().from(weapons).where(eq(weapons.id, id));
+    if (!weapon || weapon.status !== 'finished') throw new Error("Weapon not found or not finished");
+    
+    const [p] = await db.select().from(player);
+    if (!p) throw new Error("Player not found");
+    
+    await db.transaction(async (tx) => {
+      await tx.update(player).set({ coins: p.coins + weapon.value }).where(eq(player.id, p.id));
+      await tx.delete(weapons).where(eq(weapons.id, id));
+    });
+  }
+
+  async buyMaterial(id: number, quantity: number, cost: number): Promise<void> {
+    const [p] = await db.select().from(player);
+    if (!p) throw new Error("Player not found");
+    if (p.coins < cost) throw new Error("Insufficient coins");
+    
+    const [material] = await db.select().from(materials).where(eq(materials.id, id));
+    if (!material) throw new Error("Material not found");
+    
+    await db.transaction(async (tx) => {
+      await tx.update(player).set({ coins: p.coins - cost }).where(eq(player.id, p.id));
+      await tx.update(materials).set({ quantity: material.quantity + quantity }).where(eq(materials.id, id));
+    });
   }
 }
 

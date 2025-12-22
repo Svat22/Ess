@@ -93,6 +93,19 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  app.post("/api/weapons/:id/sell", async (req, res) => {
+    const id = parseInt(req.params.id);
+    await storage.sellWeapon(id);
+    res.status(204).send();
+  });
+
+  app.post("/api/materials/:id/buy", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const { quantity, cost } = req.body;
+    await storage.buyMaterial(id, quantity, cost);
+    res.status(204).send();
+  });
+
   // Seed data if empty
   await seedDatabase();
 

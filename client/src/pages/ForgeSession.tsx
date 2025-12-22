@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
 
 // Stage 1: Heating (Clicker)
 // Goal: Raise temperature to target zone
-function HeatingStage({ onComplete, onMistake }: { onComplete: (score: number) => void, onMistake: () => void }) {
+function HeatingStage({ onComplete, onMistake, difficulty }: { onComplete: (score: number) => void, onMistake: () => void, difficulty: number }) {
   const [temp, setTemp] = useState(20);
+  // Scale target zone based on difficulty
+  const targetWidth = Math.max(5, 15 - (difficulty / 10));
   const targetMin = 80;
-  const targetMax = 95;
-  const coolingRate = 0.5;
+  const targetMax = targetMin + targetWidth;
+  const coolingRate = 0.5 + (difficulty / 200);
   
   // Game loop for cooling
   useEffect(() => {
@@ -24,7 +26,7 @@ function HeatingStage({ onComplete, onMistake }: { onComplete: (score: number) =
       setTemp(t => Math.max(20, t - coolingRate));
     }, 100);
     return () => clearInterval(timer);
-  }, []);
+  }, [coolingRate]);
 
   const stoke = () => {
     setTemp(t => Math.min(100, t + 5));
@@ -47,6 +49,7 @@ function HeatingStage({ onComplete, onMistake }: { onComplete: (score: number) =
       <div className="text-center space-y-2">
         <h2 className="text-2xl font-display font-bold text-orange-500">Phase 1: Heating</h2>
         <p className="text-muted-foreground">Click <span className="text-foreground font-bold">STOKE</span> to keep the temperature in the <span className="text-orange-400 font-bold">GOLDEN ZONE</span>.</p>
+        <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Difficulty: {difficulty}</div>
       </div>
 
       <div className="relative w-full h-64 bg-secondary/50 rounded-2xl border border-border overflow-hidden">
@@ -90,12 +93,13 @@ function HeatingStage({ onComplete, onMistake }: { onComplete: (score: number) =
 
 // Stage 2: Hammering (Timing)
 // Goal: Click when target aligns
-function HammeringStage({ onComplete, onProgress }: { onComplete: () => void, onProgress: (gain: number) => void }) {
+function HammeringStage({ onComplete, onProgress, difficulty }: { onComplete: () => void, onProgress: (gain: number) => void, difficulty: number }) {
   const [hits, setHits] = useState(0);
-  const requiredHits = 5;
+  const requiredHits = 5 + Math.floor(difficulty / 20);
   const [targetPos, setTargetPos] = useState(50); // 0-100%
   const directionRef = useRef(1); // 1 or -1
-  const speed = 1.5; // Speed multiplier
+  const speed = 1.5 + (difficulty / 100); // Scale marker speed
+  const perfectZoneWidth = Math.max(2, 5 - (difficulty / 50));
 
   useEffect(() => {
     let animationId: number;
@@ -112,16 +116,16 @@ function HammeringStage({ onComplete, onProgress }: { onComplete: () => void, on
     
     animationId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animationId);
-  }, []);
+  }, [speed]);
 
   const strike = () => {
-    // Perfect hit zone is 45-55
+    // Perfect hit zone centered at 50
     const diff = Math.abs(targetPos - 50);
     let quality = 0;
     
-    if (diff < 5) quality = 15; // Perfect hit
-    else if (diff < 15) quality = 10; // Good hit
-    else if (diff < 25) quality = 5; // Acceptable
+    if (diff < perfectZoneWidth) quality = 15; // Perfect hit
+    else if (diff < perfectZoneWidth * 3) quality = 10; // Good hit
+    else if (diff < perfectZoneWidth * 5) quality = 5; // Acceptable
     else quality = 2; // Poor but counts
 
     onProgress(quality);
@@ -138,11 +142,15 @@ function HammeringStage({ onComplete, onProgress }: { onComplete: () => void, on
       <div className="text-center space-y-2">
         <h2 className="text-2xl font-display font-bold text-slate-300">Phase 2: Shaping</h2>
         <p className="text-muted-foreground">Strike when the marker aligns with the <span className="text-primary font-bold">CENTER</span>.</p>
+        <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Difficulty: {difficulty}</div>
       </div>
 
       <div className="relative w-full h-24 bg-secondary/50 rounded-xl border-2 border-border overflow-hidden flex items-center justify-center">
         {/* Center Target */}
-        <div className="absolute w-12 h-full bg-green-500/20 border-x-2 border-green-500/50 z-0" />
+        <div 
+          className="absolute bg-green-500/20 border-x-2 border-green-500/50 z-0" 
+          style={{ width: `${perfectZoneWidth * 2}%`, height: '100%' }}
+        />
         
         {/* Moving Marker */}
         <div 
@@ -173,19 +181,23 @@ function HammeringStage({ onComplete, onProgress }: { onComplete: () => void, on
 
 // Stage 3: Quenching (Balance)
 // Goal: Keep temperature in optimal zone while avoiding cooling too fast
-function QuenchingStage({ onComplete }: { onComplete: (score: number) => void }) {
+function QuenchingStage({ onComplete, difficulty }: { onComplete: (score: number) => void, difficulty: number }) {
   const [temp, setTemp] = useState(100);
   const [isDipping, setIsDipping] = useState(false);
   const [totalCoolingTime, setTotalCoolingTime] = useState(0);
   const completedRef = useRef(false);
-  const targetMin = 20;
-  const targetMax = 40;
-  const maxAllowedCoolingTime = 15; // seconds of aggressive cooling allowed
+  
+  const targetWidth = Math.max(10, 20 - (difficulty / 10));
+  const targetMin = 20 + (difficulty / 10);
+  const targetMax = targetMin + targetWidth;
+  const coolingSpeed = 3 + (difficulty / 50);
+  const reheatingSpeed = 1 + (difficulty / 100);
+  const maxAllowedCoolingTime = Math.max(5, 15 - (difficulty / 10));
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTemp(t => {
-        const change = isDipping ? -3 : 1;
+        const change = isDipping ? -coolingSpeed : reheatingSpeed;
         const next = Math.max(0, Math.min(100, t + change));
         return next;
       });
@@ -197,7 +209,7 @@ function QuenchingStage({ onComplete }: { onComplete: (score: number) => void })
     }, 50);
 
     return () => clearInterval(timer);
-  }, [isDipping]);
+  }, [isDipping, coolingSpeed, reheatingSpeed]);
 
   // Finish condition - check if in target zone AND not cooled too fast
   const canFinish = temp >= targetMin && temp <= targetMax && !isDipping;
@@ -426,6 +438,7 @@ export default function ForgeSession() {
               className="w-full"
             >
               <HeatingStage 
+                difficulty={state?.blueprints.find(b => b.id === weapon.blueprintId)?.baseDifficulty || 0}
                 onComplete={(score) => handleStageComplete('heating', score >= 80 ? 15 : score >= 50 ? 5 : -5)} 
                 onMistake={() => {}} 
               />
@@ -439,6 +452,7 @@ export default function ForgeSession() {
               className="w-full"
             >
               <HammeringStage 
+                difficulty={state?.blueprints.find(b => b.id === weapon.blueprintId)?.baseDifficulty || 0}
                 onProgress={handleProgress}
                 onComplete={() => handleStageComplete('hammering', 0)} 
               />
@@ -452,6 +466,7 @@ export default function ForgeSession() {
               className="w-full"
             >
               <QuenchingStage 
+                difficulty={state?.blueprints.find(b => b.id === weapon.blueprintId)?.baseDifficulty || 0}
                 onComplete={(score) => handleStageComplete('quenching', score > 80 ? 20 : score > 50 ? 10 : 0)} 
               />
             </motion.div>

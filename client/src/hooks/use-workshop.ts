@@ -100,3 +100,37 @@ export function useDeleteWeapon() {
     },
   });
 }
+
+export function useSellWeapon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/weapons/${id}/sell`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to sell weapon");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.workshop.getState.path] });
+    },
+  });
+}
+
+export function useBuyMaterial() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, quantity, cost }: { id: number; quantity: number; cost: number }) => {
+      const res = await fetch(`/api/materials/${id}/buy`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quantity, cost }),
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to buy material");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.workshop.getState.path] });
+    },
+  });
+}

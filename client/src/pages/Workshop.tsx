@@ -1,4 +1,4 @@
-import { useWorkshopState, useCreateWeapon } from "@/hooks/use-workshop";
+import { useWorkshopState, useCreateWeapon, useSellWeapon, useBuyMaterial } from "@/hooks/use-workshop";
 import { useLocation } from "wouter";
 import { ForgeCard } from "@/components/ForgeCard";
 import { MaterialBadge } from "@/components/MaterialBadge";
@@ -12,7 +12,9 @@ import {
   ArrowRight,
   TrendingUp,
   Trophy,
-  Flame
+  Flame,
+  Coins,
+  ShoppingCart
 } from "lucide-react";
 import { useState } from "react";
 import { Blueprint } from "@shared/schema";
@@ -23,6 +25,8 @@ import { cn } from "@/lib/utils";
 export default function Workshop() {
   const { data: state, isLoading } = useWorkshopState();
   const { mutate: createWeapon, isPending } = useCreateWeapon();
+  const { mutate: sellWeapon } = useSellWeapon();
+  const { mutate: buyMaterial } = useBuyMaterial();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [selectedBlueprint, setSelectedBlueprint] = useState<Blueprint | null>(null);
@@ -73,6 +77,40 @@ export default function Workshop() {
         }
       }
     );
+  };
+
+  const handleSell = (id: number, name: string, value: number) => {
+    sellWeapon(id, {
+      onSuccess: () => {
+        toast({
+          title: "Weapon Sold",
+          description: `You sold ${name} for ${value} coins.`,
+        });
+      }
+    });
+  };
+
+  const handleBuy = (id: number, name: string) => {
+    const quantity = 5;
+    const cost = 100;
+    
+    if (!state.player || state.player.coins < cost) {
+      toast({
+        title: "Insufficient Coins",
+        description: `You need ${cost} coins to buy ${quantity}x ${name}.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    buyMaterial({ id, quantity, cost }, {
+      onSuccess: () => {
+        toast({
+          title: "Material Purchased",
+          description: `You bought ${quantity}x ${name} for ${cost} coins.`,
+        });
+      }
+    });
   };
 
   return (
@@ -178,11 +216,16 @@ export default function Workshop() {
                           </div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-[9px] font-mono text-muted-foreground">
-                          {new Date(weapon.createdAt || Date.now()).toLocaleDateString()}
-                        </p>
+                      <div className="text-right flex flex-col items-end gap-1">
                         <p className="text-[10px] font-bold text-amber-500">{weapon.value} Coins</p>
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-6 text-[10px] px-2 hover:bg-amber-500/10 text-amber-500"
+                          onClick={() => handleSell(weapon.id, weapon.name, weapon.value)}
+                        >
+                          <Coins className="w-3 h-3 mr-1" /> SELL
+                        </Button>
                       </div>
                     </div>
                   ))
@@ -191,16 +234,26 @@ export default function Workshop() {
             </ForgeCard>
 
             <ForgeCard 
-              title="Materials" 
-              icon={<BoxIcon className="w-5 h-5" />} 
-              description="Current forge stock"
+              title="Shop" 
+              icon={<ShoppingCart className="w-5 h-5" />} 
+              description="Buy materials"
             >
               <div className="space-y-3">
                 {state.materials.length === 0 ? (
                   <p className="text-muted-foreground italic text-center py-8">No materials found.</p>
                 ) : (
                   state.materials.map((mat) => (
-                    <MaterialBadge key={mat.id} material={mat} className="w-full" />
+                    <div key={mat.id} className="flex items-center justify-between p-2.5 rounded-lg bg-secondary/20 border border-border/50">
+                      <MaterialBadge material={mat} className="flex-1 border-0 bg-transparent" />
+                      <Button 
+                        size="sm" 
+                        variant="secondary"
+                        className="h-8 text-[10px]"
+                        onClick={() => handleBuy(mat.id, mat.name)}
+                      >
+                        Buy 5x (100c)
+                      </Button>
+                    </div>
                   ))
                 )}
               </div>

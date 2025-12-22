@@ -24,6 +24,7 @@ export const api = {
           blueprints: z.array(z.custom<typeof blueprints.$inferSelect>()),
           activeWeapon: z.custom<typeof weapons.$inferSelect>().nullable(),
           recentWeapons: z.array(z.custom<typeof weapons.$inferSelect>()),
+          player: z.object({ coins: z.number() }),
         }),
       },
     },
