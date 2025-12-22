@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 function HeatingStage({ onComplete, onMistake, difficulty }: { onComplete: (score: number) => void, onMistake: () => void, difficulty: number }) {
   const [temp, setTemp] = useState(20);
   // Scale target zone based on difficulty
-  const targetWidth = Math.max(5, 15 - (difficulty / 10));
-  const targetMin = 80;
+  const targetWidth = Math.max(5, 12 - (difficulty / 5));
+  const targetMin = 75;
   const targetMax = targetMin + targetWidth;
-  const coolingRate = 0.5 + (difficulty / 200);
+  const coolingRate = 0.5 + (difficulty / 40);
   
   // Game loop for cooling
   useEffect(() => {
@@ -95,11 +95,13 @@ function HeatingStage({ onComplete, onMistake, difficulty }: { onComplete: (scor
 // Goal: Click when target aligns
 function HammeringStage({ onComplete, onProgress, difficulty }: { onComplete: () => void, onProgress: (gain: number) => void, difficulty: number }) {
   const [hits, setHits] = useState(0);
-  const requiredHits = 5 + Math.floor(difficulty / 20);
+  const requiredHits = 5 + Math.floor(difficulty / 8); // More hits for difficulty
   const [targetPos, setTargetPos] = useState(50); // 0-100%
   const directionRef = useRef(1); // 1 or -1
-  const speed = 1.5 + (difficulty / 100); // Scale marker speed
-  const perfectZoneWidth = Math.max(2, 5 - (difficulty / 50));
+  const speed = 2.5 + (difficulty / 8); // Much faster scaling
+  const perfectZoneWidth = Math.max(1.2, 5 - (difficulty / 15));
+  const [isStriking, setIsStriking] = useState(false);
+  const [sparks, setSparks] = useState<{ id: number; x: number; y: number }[]>([]);
 
   useEffect(() => {
     let animationId: number;
@@ -107,8 +109,8 @@ function HammeringStage({ onComplete, onProgress, difficulty }: { onComplete: ()
     const animate = () => {
       setTargetPos(prev => {
         let next = prev + (directionRef.current * speed);
-        if (next >= 95) { directionRef.current = -1; next = 95; }
-        if (next <= 5) { directionRef.current = 1; next = 5; }
+        if (next >= 98) { directionRef.current = -1; next = 98; }
+        if (next <= 2) { directionRef.current = 1; next = 2; }
         return next;
       });
       animationId = requestAnimationFrame(animate);
@@ -119,14 +121,24 @@ function HammeringStage({ onComplete, onProgress, difficulty }: { onComplete: ()
   }, [speed]);
 
   const strike = () => {
-    // Perfect hit zone centered at 50
+    setIsStriking(true);
+    setTimeout(() => setIsStriking(false), 200);
+
+    // Generate sparks
+    const newSparks = Array.from({ length: 12 }).map((_, i) => ({
+      id: Date.now() + i,
+      x: (Math.random() - 0.5) * 60,
+      y: (Math.random() - 0.5) * 60
+    }));
+    setSparks(prev => [...prev, ...newSparks].slice(-36));
+
     const diff = Math.abs(targetPos - 50);
     let quality = 0;
     
-    if (diff < perfectZoneWidth) quality = 15; // Perfect hit
-    else if (diff < perfectZoneWidth * 3) quality = 10; // Good hit
-    else if (diff < perfectZoneWidth * 5) quality = 5; // Acceptable
-    else quality = 2; // Poor but counts
+    if (diff < perfectZoneWidth) quality = 25; 
+    else if (diff < perfectZoneWidth * 2.5) quality = 15;
+    else if (diff < perfectZoneWidth * 4) quality = 8;
+    else quality = 2;
 
     onProgress(quality);
     
@@ -138,42 +150,91 @@ function HammeringStage({ onComplete, onProgress, difficulty }: { onComplete: ()
   };
 
   return (
-    <div className="flex flex-col items-center gap-8 max-w-md w-full mx-auto">
+    <div className="flex flex-col items-center gap-12 max-w-md w-full mx-auto">
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-display font-bold text-slate-300">Phase 2: Shaping</h2>
-        <p className="text-muted-foreground">Strike when the marker aligns with the <span className="text-primary font-bold">CENTER</span>.</p>
-        <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Difficulty: {difficulty}</div>
+        <h2 className="text-3xl font-display font-black text-slate-200 tracking-tighter">PHASE 2: SHAPING</h2>
+        <p className="text-muted-foreground text-sm">Strike with precision. Speed: <span className="text-primary font-bold">{(speed).toFixed(1)}x</span></p>
       </div>
 
-      <div className="relative w-full h-24 bg-secondary/50 rounded-xl border-2 border-border overflow-hidden flex items-center justify-center">
-        {/* Center Target */}
+      <motion.div 
+        animate={{ 
+          x: isStriking ? [-8, 8, -6, 6, -4, 4, 0] : 0,
+          rotate: isStriking ? [-1, 1, -1, 0] : 0
+        }}
+        transition={{ duration: 0.2 }}
+        className="relative w-full h-32 flex items-center justify-center"
+      >
+        {/* The Anvil/Bar */}
+        <div className="absolute w-full h-5 bg-slate-800 rounded-full border border-slate-700 overflow-hidden shadow-2xl">
+           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/30 to-transparent animate-pulse" />
+        </div>
+
+        {/* Center Target with Glow */}
         <div 
-          className="absolute bg-green-500/20 border-x-2 border-green-500/50 z-0" 
-          style={{ width: `${perfectZoneWidth * 2}%`, height: '100%' }}
+          className="absolute bg-primary/30 border-x-4 border-primary/60 z-0 shadow-[0_0_30px_rgba(249,115,22,0.4)]" 
+          style={{ width: `${perfectZoneWidth * 2}%`, height: '80%' }}
         />
         
         {/* Moving Marker */}
-        <div 
-          className="absolute top-0 bottom-0 w-4 bg-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.8)] z-10"
-          style={{ left: `${targetPos}%`, transform: 'translateX(-50%)' }}
-        />
-      </div>
+        <motion.div 
+          className="absolute top-0 bottom-0 w-8 bg-white shadow-[0_0_40px_rgba(255,255,255,1)] z-10 rounded-full flex items-center justify-center"
+          style={{ left: `${targetPos}%`, transform: 'translateX(-50%)', height: '100%' }}
+        >
+          <div className="w-1.5 h-3/4 bg-primary/70 rounded-full" />
+        </motion.div>
 
-      <div className="w-full">
-        <div className="flex justify-between text-xs font-mono mb-1 text-muted-foreground">
-          <span>PROGRESS</span>
-          <span>{hits}/{requiredHits} HITS</span>
+        {/* Hammer Strike Animation */}
+        <AnimatePresence>
+          {isStriking && (
+            <motion.div
+              initial={{ opacity: 1, scale: 0.2, y: -100, rotate: -45 }}
+              animate={{ opacity: 0, scale: 2.5, y: 0, rotate: 0 }}
+              className="absolute pointer-events-none z-20"
+            >
+              <Hammer className="w-24 h-24 text-white fill-white drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]" />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Spark Particles */}
+        {sparks.map(spark => (
+          <motion.div
+            key={spark.id}
+            initial={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            animate={{ 
+              opacity: 0, 
+              x: spark.x * 8, 
+              y: spark.y * 8,
+              scale: 0
+            }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="absolute w-1.5 h-1.5 bg-yellow-400 rounded-full pointer-events-none shadow-[0_0_10px_rgba(250,204,21,0.8)]"
+            style={{ left: '50%', top: '50%' }}
+          />
+        ))}
+      </motion.div>
+
+      <div className="w-full space-y-2">
+        <div className="flex justify-between text-[10px] font-mono font-black tracking-widest text-muted-foreground uppercase">
+          <span>STRUCTURAL INTEGRITY</span>
+          <span>{hits}/{requiredHits} STRIKES</span>
         </div>
-        <Progress value={(hits / requiredHits) * 100} className="h-2" />
+        <div className="h-4 bg-secondary/30 rounded-full border border-border/50 p-1">
+          <motion.div 
+            className="h-full bg-primary rounded-full"
+            initial={{ width: 0 }}
+            animate={{ width: `${(hits / requiredHits) * 100}%` }}
+          />
+        </div>
       </div>
 
       <Button 
         size="xl"
         variant="destructive"
-        className="w-full h-24 text-2xl font-black tracking-widest active:scale-95 transition-transform"
+        className="w-full h-28 text-3xl font-black tracking-widest active:scale-90 transition-transform bg-gradient-to-b from-red-600 to-red-800 border-b-8 border-red-950 shadow-2xl"
         onClick={strike}
       >
-        <Hammer className="mr-3 w-8 h-8" /> STRIKE!
+        <Hammer className="mr-4 w-10 h-10" /> STRIKE!
       </Button>
     </div>
   );
@@ -185,15 +246,15 @@ function QuenchingStage({ onComplete, difficulty }: { onComplete: (score: number
   const [temp, setTemp] = useState(100);
   const [isDipping, setIsDipping] = useState(false);
   const [totalCoolingTime, setTotalCoolingTime] = useState(0);
-  const [steam, setSteam] = useState<{ id: number; x: number }[]>([]);
+  const [steam, setSteam] = useState<{ id: number; x: number; scale: number; opacity: number }[]>([]);
   const completedRef = useRef(false);
   
-  const targetWidth = Math.max(10, 20 - (difficulty / 10));
-  const targetMin = 20 + (difficulty / 10);
+  const targetWidth = Math.max(5, 15 - (difficulty / 5));
+  const targetMin = 15 + (difficulty / 8);
   const targetMax = targetMin + targetWidth;
-  const coolingSpeed = 3 + (difficulty / 50);
-  const reheatingSpeed = 1 + (difficulty / 100);
-  const maxAllowedCoolingTime = Math.max(5, 15 - (difficulty / 10));
+  const coolingSpeed = 4 + (difficulty / 10); // Significantly faster cooling
+  const reheatingSpeed = 1.5 + (difficulty / 40);
+  const maxAllowedCoolingTime = Math.max(3, 10 - (difficulty / 6));
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -201,9 +262,15 @@ function QuenchingStage({ onComplete, difficulty }: { onComplete: (score: number
         const change = isDipping ? -coolingSpeed : reheatingSpeed;
         const next = Math.max(0, Math.min(100, t + change));
         
-        // Generate steam if dipping and hot
-        if (isDipping && t > 40 && Math.random() > 0.7) {
-          setSteam(s => [...s, { id: Date.now(), x: Math.random() * 60 + 20 }].slice(-10));
+        if (isDipping && t > 35) {
+          const count = Math.floor(Math.random() * 4) + 2;
+          const newSteam = Array.from({ length: count }).map(() => ({
+            id: Math.random(),
+            x: Math.random() * 80 + 10,
+            scale: Math.random() * 2 + 0.5,
+            opacity: Math.random() * 0.6 + 0.3
+          }));
+          setSteam(s => [...s, ...newSteam].slice(-40));
         }
         
         return next;
@@ -219,8 +286,8 @@ function QuenchingStage({ onComplete, difficulty }: { onComplete: (score: number
 
   useEffect(() => {
     const steamTimer = setInterval(() => {
-      setSteam(s => s.slice(1));
-    }, 1000);
+      setSteam(s => s.slice(4));
+    }, 400);
     return () => clearInterval(steamTimer);
   }, []);
 
@@ -267,11 +334,11 @@ function QuenchingStage({ onComplete, difficulty }: { onComplete: (score: number
            {steam.map(s => (
              <motion.div
                key={s.id}
-               initial={{ opacity: 0.8, y: 200, scale: 0.5 }}
-               animate={{ opacity: 0, y: 0, scale: 2 }}
+               initial={{ opacity: s.opacity, y: 180, scale: s.scale * 0.5 }}
+               animate={{ opacity: 0, y: -50, scale: s.scale * 2.5 }}
                exit={{ opacity: 0 }}
-               className="absolute w-8 h-8 bg-white/40 rounded-full blur-xl"
-               style={{ left: `${s.x}%` }}
+               className="absolute w-12 h-12 bg-white/20 rounded-full blur-2xl"
+               style={{ left: `${s.x}%`, zIndex: 40 }}
              />
            ))}
          </AnimatePresence>
@@ -279,16 +346,34 @@ function QuenchingStage({ onComplete, difficulty }: { onComplete: (score: number
          {/* The Blade */}
          <div className="absolute inset-0 flex items-center justify-center">
             <motion.div 
-              className="w-12 rounded-t-full rounded-b-sm border-x border-t border-white/10"
-              style={{ height: '75%', position: 'relative', top: isDipping ? '10%' : '0%' }}
+              className="w-14 rounded-t-full rounded-b-sm border-x-2 border-t-2 border-white/20 relative"
+              style={{ height: '80%', top: isDipping ? '12%' : '0%' }}
               animate={{ 
-                backgroundColor: `hsl(${200 - temp * 1.5}, 80%, ${50 + (100-temp)/4}%)`,
-                boxShadow: `0 0 ${temp / 2}px ${temp > 40 ? 'rgba(249,115,22,0.6)' : 'rgba(59,130,246,0.6)'}`,
-                y: isDipping ? 40 : 0
+                backgroundColor: `hsl(${200 - temp * 1.6}, 90%, ${50 + (100-temp)/3}%)`,
+                boxShadow: `0 0 ${temp / 1.5}px ${temp > 35 ? 'rgba(249,115,22,0.8)' : 'rgba(59,130,246,0.8)'}`,
+                y: isDipping ? 45 : 0,
+                rotate: isDipping ? [0, -1, 1, 0] : 0
               }}
-              transition={{ type: "spring", stiffness: 100, damping: 15 }}
+              transition={{ 
+                y: { type: "spring", stiffness: 120, damping: 12 },
+                rotate: { repeat: Infinity, duration: 0.1 }
+              }}
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/20 via-transparent to-black/20 pointer-events-none" />
+              {/* Bubbling effect when dipped */}
+              {isDipping && temp > 30 && (
+                <div className="absolute inset-0 overflow-hidden rounded-t-full">
+                  {[...Array(5)].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      className="absolute w-1 h-1 bg-white/40 rounded-full"
+                      animate={{ y: [-10, -50], opacity: [1, 0] }}
+                      transition={{ repeat: Infinity, duration: 0.5, delay: i * 0.1 }}
+                      style={{ left: `${Math.random() * 100}%`, bottom: 0 }}
+                    />
+                  ))}
+                </div>
+              )}
             </motion.div>
          </div>
          
