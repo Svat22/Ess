@@ -83,12 +83,15 @@ export class DatabaseStorage implements IStorage {
     // Clamp quality between 0 and 100
     newQuality = Math.max(0, Math.min(100, newQuality));
 
+    const [blueprint] = await db.select().from(blueprints).where(eq(blueprints.id, current.blueprintId));
+    const difficultyMultiplier = blueprint ? (blueprint.baseDifficulty / 10) : 1;
+
     const [updated] = await db.update(weapons)
       .set({
         status: update.stage,
         quality: newQuality,
-        // Calculate value based on quality when finished
-        value: update.stage === 'finished' ? Math.floor(newQuality * 10 + 100) : 0
+        // Calculate value based on quality AND difficulty
+        value: update.stage === 'finished' ? Math.floor((newQuality * 15 + 200) * difficultyMultiplier) : 0
       })
       .where(eq(weapons.id, id))
       .returning();
