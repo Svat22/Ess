@@ -398,21 +398,59 @@ function QuenchingStage({ onComplete, difficulty, weaponType }: { onComplete: (s
            <div className="absolute -right-12 text-[10px] font-mono text-blue-300 font-black top-1/2 -translate-y-1/2">{Math.round(temp)}°</div>
          </div>
 
-         {/* Zone background - shows safe zone clearly */}
+         {/* Zone background - positioned correctly to match temperature scale */}
          <motion.div 
-           className="absolute left-0 right-0 transition-all duration-300 z-0"
+           className="absolute left-0 right-0 transition-all duration-300 z-0 border-y-2"
            style={{ 
              bottom: `${targetMin}%`, 
              height: `${targetMax - targetMin}%`,
-             backgroundColor: inZone ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.05)',
-             border: `2px solid ${inZone ? 'rgba(74, 222, 128, 0.8)' : 'rgba(74, 222, 128, 0.3)'}`
+             backgroundColor: inZone ? 'rgba(34, 197, 94, 0.20)' : 'rgba(34, 197, 94, 0.08)',
+             borderColor: inZone ? 'rgba(74, 222, 128, 1)' : 'rgba(74, 222, 128, 0.5)',
+             boxShadow: inZone ? '0 0 30px rgba(74, 222, 128, 0.4)' : 'none'
            }}
          >
-           <div className="absolute inset-0 animate-pulse" style={{ backgroundColor: inZone ? 'rgba(74, 222, 128, 0.1)' : 'rgba(74, 222, 128, 0.02)' }} />
+           <div className="absolute inset-0" style={{ backgroundColor: inZone ? 'rgba(74, 222, 128, 0.15)' : 'rgba(74, 222, 128, 0.05)' }} />
+           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[11px] font-black text-green-300 uppercase tracking-widest">TARGET ZONE</span>
+         </motion.div>
+
+         {/* Bucket Visual - Shows cooling action */}
+         <motion.div 
+           className="absolute bottom-8 left-1/2 -translate-x-1/2 z-25 pointer-events-none"
+           animate={{ y: isDipping ? [0, -15, 0] : 0, scaleY: isDipping ? [1, 0.8, 1] : 1 }}
+           transition={{ repeat: isDipping ? Infinity : 0, duration: isDipping ? 0.4 : 0 }}
+         >
+           {/* Bucket container */}
+           <div className="relative w-16 h-14 bg-gradient-to-b from-blue-400 to-blue-600 rounded-b-lg border-2 border-blue-500/60 shadow-[0_0_20px_rgba(59,130,246,0.5)]">
+             {/* Bucket handle */}
+             <div className="absolute -top-4 left-2 right-2 h-8 border-2 border-blue-400 rounded-t-3xl" />
+             {/* Water ripple inside */}
+             {isDipping && (
+               <motion.div 
+                 className="absolute inset-0 bg-blue-300/40 opacity-60"
+                 animate={{ scale: [1, 1.1, 1] }}
+                 transition={{ repeat: Infinity, duration: 0.3 }}
+               />
+             )}
+           </div>
+           {/* Water drops falling */}
+           {isDipping && (
+             <>
+               {[0, 1, 2].map((i) => (
+                 <motion.div
+                   key={`drop-${i}`}
+                   className="absolute w-1.5 h-1.5 bg-blue-300 rounded-full pointer-events-none"
+                   initial={{ y: -5, opacity: 1 }}
+                   animate={{ y: 40, opacity: 0 }}
+                   transition={{ delay: i * 0.15, duration: 0.6, repeat: Infinity }}
+                   style={{ left: `${25 + i * 20}%` }}
+                 />
+               ))}
+             </>
+           )}
          </motion.div>
 
          {/* Dynamic Weapon Visual with better positioning */}
-         <div className="absolute inset-0 flex items-center justify-center z-20">
+         <div className="absolute inset-0 flex items-center justify-center z-20 pt-8">
             <div className="text-center space-y-3">
               <WeaponVisual type={weaponType} temp={temp} isDipping={isDipping} />
               {inZone && (
