@@ -326,7 +326,6 @@ function QuenchingStage({ onComplete, difficulty, weaponType }: { onComplete: (s
   const [steam, setSteam] = useState<{ id: number; x: number; scale: number; opacity: number }[]>([]);
   const completedRef = useRef(false);
   
-  // Less aggressive difficulty scaling
   const targetWidth = Math.max(6, 16 - (difficulty / 6));
   const targetMin = 15 + (difficulty / 10);
   const targetMax = targetMin + targetWidth;
@@ -339,145 +338,153 @@ function QuenchingStage({ onComplete, difficulty, weaponType }: { onComplete: (s
       setTemp(t => {
         const change = isDipping ? -coolingSpeed : reheatingSpeed;
         const next = Math.max(0, Math.min(100, t + change));
-        
         if (isDipping && t > 35) {
-          const count = Math.floor(Math.random() * 4) + 2;
+          const count = Math.floor(Math.random() * 5) + 3;
           const newSteam = Array.from({ length: count }).map(() => ({
             id: Math.random(),
             x: Math.random() * 80 + 10,
-            scale: Math.random() * 2.5 + 0.5,
-            opacity: Math.random() * 0.6 + 0.3
+            scale: Math.random() * 3 + 0.7,
+            opacity: Math.random() * 0.7 + 0.4
           }));
-          setSteam(s => [...s, ...newSteam].slice(-50));
+          setSteam(s => [...s, ...newSteam].slice(-60));
         }
-        
         return next;
       });
-      
-      if (isDipping) {
-        setTotalCoolingTime(c => c + 0.05);
-      }
+      if (isDipping) setTotalCoolingTime(c => c + 0.05);
     }, 50);
-
     return () => clearInterval(timer);
   }, [isDipping, coolingSpeed, reheatingSpeed]);
 
   useEffect(() => {
-    const steamTimer = setInterval(() => {
-      setSteam(s => s.slice(6));
-    }, 350);
+    const steamTimer = setInterval(() => setSteam(s => s.slice(8)), 300);
     return () => clearInterval(steamTimer);
   }, []);
 
   const canFinish = temp >= targetMin && temp <= targetMax && !isDipping;
-  const isPerfect = canFinish && Math.abs(temp - (targetMin + targetWidth / 2)) < 3;
+  const isPerfect = canFinish && Math.abs(temp - (targetMin + targetWidth / 2)) < 2;
+  const inZone = temp >= targetMin && temp <= targetMax;
 
   const handleFinish = () => {
     if (!completedRef.current && canFinish) {
       completedRef.current = true;
       const penalty = totalCoolingTime > maxAllowedCoolingTime ? -30 : 0;
       const score = 100 + penalty;
-      const bonus = score >= 90 ? 25 : score >= 70 ? 12 : 0;
-      onComplete(bonus);
+      onComplete(score >= 90 ? 25 : score >= 70 ? 12 : 0);
     }
   };
 
   return (
     <div className="flex flex-col items-center gap-8 max-w-md w-full mx-auto">
-      <div className="text-center space-y-2">
+      <div className="text-center space-y-3">
         <h2 className="text-3xl font-display font-black text-blue-400 tracking-tighter uppercase">Phase 3: Quenching</h2>
-        <p className="text-muted-foreground text-sm">
-          Lower the temperature into the <span className="text-green-400 font-bold">GREEN ZONE</span>. 
-        </p>
+        <div className="space-y-1">
+          <p className="text-muted-foreground text-sm">Hold DIP to cool the <span className="font-black capitalize">{weaponType}</span> down.</p>
+          <p className="text-[11px] text-blue-300 font-mono uppercase tracking-widest">Target: {Math.round(targetMin)}° - {Math.round(targetMax)}°C</p>
+        </div>
       </div>
 
-      <div className="relative w-full h-80 bg-slate-950 rounded-3xl border-4 border-slate-900 overflow-hidden shadow-[0_0_60px_rgba(59,130,246,0.1)]">
-         {/* Deep Water effect */}
-         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] from-blue-900/40 via-transparent to-transparent" />
+      <div className="relative w-full h-96 bg-gradient-to-b from-slate-950 to-blue-950 rounded-3xl border-4 border-blue-900 overflow-hidden shadow-[0_0_80px_rgba(59,130,246,0.2)]">
+         {/* Water gradient background */}
+         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(30,144,255,0.2),transparent)]" />
+         <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(15,23,42,0.3),rgba(15,23,42,0.1))]" />
          
-         {/* Target Zone with improved clarity */}
-         <div 
-           className={cn(
-             "absolute left-0 right-0 border-y-2 transition-all duration-300 z-10",
-             isPerfect ? "bg-green-400/30 border-green-400 shadow-[0_0_30px_rgba(74,222,128,0.2)]" : "bg-green-500/10 border-green-500/40"
-           )}
+         {/* Temperature indicator bar on left */}
+         <div className="absolute left-4 top-4 bottom-4 w-3 bg-slate-900 rounded-full border border-blue-500/30 z-5">
+           <motion.div
+             className="absolute left-0 right-0 bg-gradient-to-t from-orange-500 via-red-500 to-transparent rounded-full"
+             animate={{ height: `${temp}%` }}
+             transition={{ type: "spring", stiffness: 100, damping: 20 }}
+           />
+           <div className="absolute -right-12 text-[10px] font-mono text-blue-300 font-black top-1/2 -translate-y-1/2">{Math.round(temp)}°</div>
+         </div>
+
+         {/* Zone background - shows safe zone clearly */}
+         <motion.div 
+           className="absolute left-0 right-0 transition-all duration-300 z-0"
            style={{ 
              bottom: `${targetMin}%`, 
-             height: `${targetMax - targetMin}%` 
+             height: `${targetMax - targetMin}%`,
+             backgroundColor: inZone ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.05)',
+             border: `2px solid ${inZone ? 'rgba(74, 222, 128, 0.8)' : 'rgba(74, 222, 128, 0.3)'}`
            }}
          >
-           <div className="absolute inset-0 animate-pulse bg-green-500/5" />
-           <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-mono text-green-400 font-black tracking-[0.3em] vertical-text">STABILIZE</span>
-           
-           {isPerfect && (
-             <motion.div 
-               initial={{ opacity: 0, scale: 0.8 }}
-               animate={{ opacity: 1, scale: 1 }}
-               className="absolute inset-0 flex items-center justify-center pointer-events-none"
-             >
-               <span className="text-[10px] font-black text-green-300 uppercase tracking-widest bg-green-950/80 px-2 py-1 rounded">PERFECT TEMP</span>
-             </motion.div>
-           )}
-         </div>
+           <div className="absolute inset-0 animate-pulse" style={{ backgroundColor: inZone ? 'rgba(74, 222, 128, 0.1)' : 'rgba(74, 222, 128, 0.02)' }} />
+         </motion.div>
 
-         {/* Dynamic Weapon Visual */}
+         {/* Dynamic Weapon Visual with better positioning */}
          <div className="absolute inset-0 flex items-center justify-center z-20">
-            <WeaponVisual type={weaponType} temp={temp} isDipping={isDipping} />
+            <div className="text-center space-y-3">
+              <WeaponVisual type={weaponType} temp={temp} isDipping={isDipping} />
+              {inZone && (
+                <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="text-xs font-black text-green-300 uppercase tracking-widest">
+                  {isPerfect ? "✦ PERFECT TEMP ✦" : "STABILIZING..."}
+                </motion.div>
+              )}
+            </div>
          </div>
 
-         {/* Steam Particles */}
+         {/* Enhanced Steam Particles */}
          <AnimatePresence>
            {steam.map(s => (
              <motion.div
                key={s.id}
-               initial={{ opacity: s.opacity, y: 200, scale: s.scale * 0.5 }}
-               animate={{ opacity: 0, y: -80, scale: s.scale * 3 }}
+               initial={{ opacity: s.opacity, y: 250, x: 0, scale: s.scale * 0.3 }}
+               animate={{ opacity: 0, y: -50, x: (Math.random() - 0.5) * 100, scale: s.scale * 2.5 }}
                exit={{ opacity: 0 }}
-               className="absolute w-16 h-16 bg-white/10 rounded-full blur-3xl pointer-events-none"
+               transition={{ duration: 0.8, ease: "easeOut" }}
+               className="absolute w-20 h-20 bg-gradient-to-t from-white/20 to-transparent rounded-full blur-3xl pointer-events-none"
                style={{ left: `${s.x}%`, zIndex: 40 }}
              />
            ))}
          </AnimatePresence>
          
-         {/* Water surface line with refraction look */}
-         <div className="absolute bottom-[20%] left-0 right-0 h-2 bg-blue-400/20 blur-md z-30 pointer-events-none" />
-         <div className="absolute bottom-[20%] left-0 right-0 h-0.5 bg-blue-300/40 z-30 pointer-events-none shadow-[0_0_15px_rgba(147,197,253,0.5)]" />
+         {/* Water ripple lines */}
+         <div className="absolute bottom-20 left-0 right-0 h-px bg-gradient-to-r from-transparent via-blue-400/40 to-transparent" />
+         <div className="absolute bottom-12 left-0 right-0 h-px bg-gradient-to-r from-transparent via-blue-300/20 to-transparent" />
          
-         <div className="absolute top-8 left-0 right-0 text-center z-50 pointer-events-none">
-           <span className="font-mono text-4xl font-black text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.6)]">
-             {Math.round(temp)}<span className="text-blue-300 text-2xl">°C</span>
+         {/* Large temperature display */}
+         <div className="absolute top-6 right-6 text-center z-50 pointer-events-none">
+           <span className="font-mono text-5xl font-black text-white drop-shadow-[0_0_30px_rgba(59,130,246,0.8)]">
+             {Math.round(temp)}°
            </span>
+           <div className="text-[9px] font-mono text-blue-300 uppercase tracking-[0.2em] mt-1">Celsius</div>
          </div>
       </div>
 
-      <div className="w-full space-y-6">
+      <div className="w-full space-y-4">
+        <div className="flex items-center gap-2 justify-center text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+          <div className={cn("w-2 h-2 rounded-full", inZone ? "bg-green-500 animate-pulse" : "bg-slate-700")} />
+          <span>{inZone ? "IN SAFE ZONE" : "ADJUST TEMPERATURE"}</span>
+        </div>
+
         {totalCoolingTime > maxAllowedCoolingTime && (
           <motion.div 
             initial={{ y: 10, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="text-xs font-black text-white text-center flex items-center justify-center gap-3 bg-red-600/80 py-3 rounded-2xl shadow-xl animate-pulse border-2 border-red-400"
+            className="text-xs font-black text-white text-center flex items-center justify-center gap-2 bg-red-600/80 py-2.5 rounded-2xl border-2 border-red-400 shadow-lg"
           >
-            <AlertCircle className="w-5 h-5" /> OVERCOOLED: STRUCTURAL WEAKNESS
+            <AlertCircle className="w-4 h-4 flex-shrink-0" /> Overcooling damage detected
           </motion.div>
         )}
 
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-4">
           <Button 
             size="xl"
             className={cn(
-              "h-24 text-2xl font-black transition-all active:scale-95 border-b-[10px] shadow-2xl",
+              "h-20 text-lg font-black transition-all active:scale-95 border-b-[10px] shadow-lg",
               isDipping 
-                ? "bg-blue-800 border-blue-950 translate-y-2" 
-                : "bg-blue-600 hover:bg-blue-500 border-blue-800 hover:brightness-110"
+                ? "bg-gradient-to-b from-blue-700 to-blue-900 border-blue-950 translate-y-1 shadow-blue-500/50" 
+                : "bg-gradient-to-b from-blue-600 to-blue-700 border-blue-800 hover:from-blue-500 hover:to-blue-600"
             )}
             onMouseDown={() => setIsDipping(true)}
             onMouseUp={() => setIsDipping(false)}
             onMouseLeave={() => setIsDipping(false)}
             onTouchStart={() => setIsDipping(true)}
             onTouchEnd={() => setIsDipping(false)}
+            data-testid="button-dip"
           >
-            <Droplets className={cn("mr-3 w-8 h-8", isDipping && "animate-bounce")} />
-            {isDipping ? "DIPPING" : "DIP"}
+            <Droplets className={cn("mr-2 w-6 h-6", isDipping && "animate-bounce")} />
+            {isDipping ? "COOLING" : "DIP"}
           </Button>
 
           <Button 
@@ -486,13 +493,14 @@ function QuenchingStage({ onComplete, difficulty, weaponType }: { onComplete: (s
             disabled={!canFinish}
             onClick={handleFinish}
             className={cn(
-              "h-24 text-2xl font-black transition-all border-b-[10px] shadow-2xl",
+              "h-20 text-lg font-black transition-all border-b-[10px] shadow-lg",
               canFinish 
-                ? "animate-pulse shadow-green-500/20 border-green-800 brightness-110" 
-                : "opacity-40 grayscale cursor-not-allowed border-slate-800"
+                ? "bg-gradient-to-b from-green-600 to-green-800 border-green-900 animate-pulse shadow-green-500/30 hover:brightness-120" 
+                : "bg-slate-700 border-slate-800 opacity-40 cursor-not-allowed grayscale"
             )}
+            data-testid="button-finish-quench"
           >
-            <CheckCircle2 className="mr-3 w-8 h-8" /> FINISH
+            <CheckCircle2 className="mr-2 w-6 h-6" /> FINISH
           </Button>
         </div>
       </div>
@@ -522,10 +530,14 @@ export default function ForgeSession() {
   useEffect(() => {
     if (weapon && weapon.status !== 'finished' && weapon.status !== currentStage) {
       setCurrentStage(weapon.status as any);
+    } else if (weapon?.status === 'finished') {
+      setCurrentStage('finished');
     }
-  }, [weapon?.id, weapon?.status]);
+  }, [weapon?.id, weapon?.status, weapon?.id]);
 
+  // Guard against accessing finished weapons or non-existent weapons
   if (!weapon) return <div className="p-10 text-center">Loading forge session...</div>;
+  if (weapon.status === 'finished' && currentStage !== 'finished') return <div className="p-10 text-center">Redirecting...</div>;
 
   const handleStageComplete = (stageName: string, qualityBonus: number) => {
     // Determine next stage for transition
