@@ -386,11 +386,19 @@ function QuenchingStage({ onComplete, difficulty, weaponType }: { onComplete: (s
 
          {/* Target zone - positioned to match temperature scale */}
          <div 
-           className="absolute left-0 right-0 z-5 border-y-4 border-green-400 transition-all"
+           className="absolute left-0 right-0 z-5 border-y-4 border-green-400 transition-all shadow-[inset_0_0_20px_rgba(74,222,128,0.4)]"
            style={{ 
              bottom: `${targetMin}%`, 
              height: `${targetMax - targetMin}%`,
-             backgroundColor: inZone ? 'rgba(74, 222, 128, 0.25)' : 'rgba(74, 222, 128, 0.08)'
+             backgroundColor: inZone ? 'rgba(74, 222, 128, 0.35)' : 'rgba(74, 222, 128, 0.12)'
+           }}
+         />
+         {/* Target zone outline for clarity */}
+         <div 
+           className="absolute left-0 right-0 z-5 border-y-2 border-green-300 pointer-events-none"
+           style={{ 
+             bottom: `${targetMin}%`, 
+             height: `${targetMax - targetMin}%`
            }}
          />
 

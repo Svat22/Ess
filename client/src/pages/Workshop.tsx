@@ -207,9 +207,23 @@ export default function Workshop() {
                           <Sword className="w-3.5 h-3.5" />
                         </div>
                         <div>
-                          <p className="font-medium text-xs text-foreground leading-tight">{weapon.name}</p>
+                          <p className={`font-medium text-xs leading-tight ${
+                            weapon.quality >= 80 ? 'text-red-500' :
+                            weapon.quality >= 50 ? 'text-purple-500' :
+                            weapon.quality >= 20 ? 'text-blue-500' :
+                            'text-green-500'
+                          }`}>
+                            {weapon.name}
+                          </p>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <p className="text-[10px] text-muted-foreground font-mono">{weapon.quality}% Qual.</p>
+                            <p className={`text-[10px] font-mono font-bold ${
+                              weapon.quality >= 80 ? 'text-red-500' :
+                              weapon.quality >= 50 ? 'text-purple-500' :
+                              weapon.quality >= 20 ? 'text-blue-500' :
+                              'text-green-500'
+                            }`}>
+                              {weapon.quality}% Qual.
+                            </p>
                             <span className="text-[9px] px-1 rounded bg-primary/10 text-primary uppercase font-bold tracking-tighter">
                               {weapon.type}
                             </span>
