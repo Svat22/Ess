@@ -297,8 +297,8 @@ export default function Workshop() {
                         )}
                       </div>
                       
-                      <h3 className="font-display font-bold text-xl mb-1">{bp.name}</h3>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                      <h3 className="font-display font-bold text-xl mb-1 text-foreground">{bp.name}</h3>
+                      <div className="flex items-center gap-2 text-sm text-foreground/70 mb-4">
                         <TrendingUp className="w-4 h-4" />
                         <span>Difficulty: {bp.baseDifficulty}/100</span>
                       </div>
