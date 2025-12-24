@@ -14,7 +14,9 @@ import {
   Trophy,
   Flame,
   Coins,
-  ShoppingCart
+  ShoppingCart,
+  Axe,
+  Shield
 } from "lucide-react";
 import { useState } from "react";
 import { Blueprint } from "@shared/schema";
@@ -201,10 +203,14 @@ export default function Workshop() {
                     <div key={weapon.id} className="flex items-center justify-between p-2.5 rounded-lg bg-secondary/20 border border-border/50 hover:border-primary/30 transition-colors">
                       <div className="flex items-center gap-3">
                         <div className={`p-1.5 rounded-md ${
-                          weapon.quality > 90 ? 'bg-amber-500/10 text-amber-500' : 
-                          weapon.quality > 70 ? 'bg-blue-500/10 text-blue-500' : 'bg-slate-500/10 text-slate-500'
+                          weapon.quality >= 80 ? 'bg-red-500/10 text-red-500' : 
+                          weapon.quality >= 50 ? 'bg-purple-500/10 text-purple-500' :
+                          weapon.quality >= 20 ? 'bg-blue-500/10 text-blue-500' : 'bg-green-500/10 text-green-500'
                         }`}>
-                          <Sword className="w-3.5 h-3.5" />
+                          {weapon.type === 'sword' && <Sword className="w-3.5 h-3.5" />}
+                          {weapon.type === 'axe' && <Axe className="w-3.5 h-3.5" />}
+                          {weapon.type === 'shield' && <Shield className="w-3.5 h-3.5" />}
+                          {weapon.type === 'dagger' && <Sword className="w-3.5 h-3.5 rotate-180 scale-75" />}
                         </div>
                         <div>
                           <p className={`font-medium text-xs leading-tight ${
