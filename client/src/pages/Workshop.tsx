@@ -308,7 +308,10 @@ export default function Workshop() {
                     >
                       <div className="flex justify-between items-start mb-4">
                         <div className="p-3 rounded-lg bg-secondary text-secondary-foreground">
-                          {bp.type === 'axe' ? <AxeIcon className="w-6 h-6" /> : <Sword className="w-6 h-6" />}
+                          {bp.type === 'sword' && <Sword className="w-6 h-6" />}
+                          {bp.type === 'axe' && <Axe className="w-6 h-6" />}
+                          {bp.type === 'shield' && <Shield className="w-6 h-6" />}
+                          {bp.type === 'dagger' && <Sword className="w-6 h-6 rotate-180 scale-75" />}
                         </div>
                         {hasEnough ? (
                           <span className="text-xs font-mono text-green-500 bg-green-500/10 px-2 py-1 rounded">Ready</span>
@@ -318,9 +321,23 @@ export default function Workshop() {
                       </div>
                       
                       <h3 className="font-display font-bold text-xl mb-1 text-foreground">{bp.name}</h3>
-                      <div className="flex items-center gap-2 text-sm text-foreground/70 mb-4">
-                        <TrendingUp className="w-4 h-4" />
-                        <span>Difficulty: {bp.baseDifficulty}/100</span>
+                      <div className="flex items-center gap-2 text-sm mb-4">
+                        <TrendingUp className={`w-4 h-4 ${
+                          bp.baseDifficulty >= 25 ? 'text-red-500' :
+                          bp.baseDifficulty >= 20 ? 'text-yellow-500' :
+                          bp.baseDifficulty >= 10 ? 'text-yellow-500' :
+                          bp.baseDifficulty >= 5 ? 'text-blue-500' :
+                          'text-green-500'
+                        }`} />
+                        <span className={
+                          bp.baseDifficulty >= 25 ? 'text-red-500 font-bold' :
+                          bp.baseDifficulty >= 20 ? 'text-yellow-500 font-bold' :
+                          bp.baseDifficulty >= 10 ? 'text-yellow-500' :
+                          bp.baseDifficulty >= 5 ? 'text-blue-500' :
+                          'text-green-500'
+                        }>
+                          Difficulty: {bp.baseDifficulty}/100
+                        </span>
                       </div>
 
                       <div className="flex items-center justify-between pt-4 border-t border-border/50">
